@@ -108,10 +108,27 @@ same component, so results can only be told apart by an identifier recorded with
 cannot record it per result for an arbitrary script: recording `jatos_mcp_build_id` in the result data is the
 responsibility of the script-type toolset. `check_jatos_study` SHALL warn when no asset refers to the key.
 
+The identifier SHALL be written into the study input under the alias the JAS file already uses
+(`studyInput`, or `jsonData` in older exports). When the existing study input is JSON text that is not an
+object, `build_jatos_study` SHALL refuse and say so, rather than rewrite the study's input. The identifier
+SHALL be computed with any earlier identifier removed, so packaging an unpacked package yields the same
+identifier.
+
 #### Scenario: The identifier changes with content
 
 - WHEN one asset file changes by one byte
 - THEN the build identifier SHALL change
+
+#### Scenario: A study input that is not an object is refused
+
+- WHEN the JAS file's study input is the JSON text `[1,2,3]`
+- THEN `build_jatos_study` SHALL refuse without writing an archive
+- AND the refusal SHALL name `jatos_mcp_build_id`
+
+#### Scenario: Repacking a package keeps its identifier
+
+- WHEN an archive built by `build_jatos_study` is unpacked and packaged again
+- THEN the build identifier and the archive's SHA-256 SHALL be unchanged
 
 #### Scenario: A study that never reads the identifier draws a warning
 
@@ -124,14 +141,28 @@ responsibility of the script-type toolset. `check_jatos_study` SHALL warn when n
 exactly when `errors` is empty.
 
 Errors SHALL cover conditions that make the study undeployable or broken on arrival: the JAS file is missing,
-duplicated, unparseable or does not satisfy the JAS schema; identity is missing or duplicated; a component's
-`htmlFilePath` does not exist inside the assets directory or resolves outside it; the assets directory name
-differs from `data.dirName`.
+duplicated, unparseable, or fails a rule the JATOS importer itself applies (supported `version`; titles present,
+at most 255 characters and free of HTML; a valid `dirName`; `htmlFilePath` matching JATOS's path pattern;
+study, component and batch input that is JSON text; known worker types); identity is missing or duplicated;
+a component's `htmlFilePath` does not exist inside the assets directory or resolves outside it; the assets
+directory name differs from `data.dirName`; there is more than one top-level directory; the assets contain a
+symbolic link.
+
+The importer rules are taken from the JATOS source of the version this toolset targets
+(`ImportExportService`, `StudyDeserializer`, `StudyProperties`, `ComponentProperties`, `BatchProperties`),
+not from a separately published schema: an error reported here is then an error JATOS would raise, and the
+rules move with the pinned JATOS version.
 
 Warnings SHALL cover `jatos.js` wiring that a static scan cannot settle: a component's HTML does not load
-`jatos.js`; no asset calls a function that submits result data or uploads a result file; no asset calls a
-function that ends the study or starts another component; an asset is loaded by absolute path or plain
-`http://`.
+`jatos.js` by a script element and no asset loads it at run time; no asset calls a function that submits result
+data or uploads a result file; no asset calls a function that ends the study or starts another component; an
+asset is loaded by absolute path or plain `http://`.
+
+The scan SHALL NOT warn about wiring that official JATOS examples use and that works: `jatos.js` loaded at run
+time (a string literal naming it, such as `jQuery.getScript("jatos.js")`); calls through a variable assigned
+from `jatos` or `window.jatos`; and JATOS's own absolute path `/assets/javascripts/jatos.js`. JATOS's
+documentation recommends a wiring but sets no hard rule, so a warning that fires on a working official example
+teaches users to ignore warnings.
 
 Wiring findings are warnings because authoring frameworks wrap the `jatos.*` calls inside their own
 libraries, where a textual scan does not find them. A warning is not a runtime verdict: whether a study
@@ -151,6 +182,16 @@ actually delivers data is established by running it, which is outside this tools
 
 - WHEN a component's `htmlFilePath` is `../other/index.html`
 - THEN `errors` SHALL report it and `ok` SHALL be `false`
+
+#### Scenario: Runtime-loaded jatos.js is not warned about
+
+- WHEN a component's HTML has no script element for `jatos.js` and an asset calls `jQuery.getScript("jatos.js")`
+- THEN `warnings` SHALL NOT contain a missing-`jatos.js` warning for that component
+
+#### Scenario: Calls through an alias count
+
+- WHEN an asset assigns `api = window.jatos` and calls `api.submitResultData(...)` and `api.endStudy()`
+- THEN `warnings` SHALL NOT report missing submit or end calls
 
 #### Scenario: Missing wiring is a warning
 

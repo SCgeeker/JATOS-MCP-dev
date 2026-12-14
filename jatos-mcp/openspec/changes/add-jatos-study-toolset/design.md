@@ -18,7 +18,9 @@ my-study/
 
 - **零轉換**：從 JATOS GUI 匯出的 study、jatos.org 的 46 個官方範例，解壓縮就是合法的來源目錄。
 - **沒有第二份真相**：自訂 manifest 就得維護「自訂 → `.jas`」的對應，JATOS 改欄位時兩邊都要追。
-- `.jas` 的 schema 是公開的（jatos.org「JATOS Study Archive (JZIP)」附 JSON Schema），可直接拿來驗證。
+- `.jas` 的合法性有權威依據：本 fork 的 JATOS 匯入程式（`ImportExportService`、`StudyDeserializer`、
+  `*Properties.validate`）。實作直接照抄這些規則（見 `src/jatos_mcp/study_source.py` 的出處註記），
+  不另依 jatos.org 的 JSON Schema——那份文件不是 JATOS 匯入時實際執行的檢查，兩者可能不同步。
 
 代價：`.jas` 的 `studyInput`／`componentInput` 是「JSON 文字塞在字串裡」，人手編輯不舒服。
 各腳本工具集產生它，不是人手寫，所以接受。
@@ -40,7 +42,8 @@ component 缺 uuid 更糟：每次匯入都新建 component、舊的轉 inactive
 
 | 級別 | 檢查 | 為什麼是這一級 |
 |---|---|---|
-| 錯誤 | `.jas` 恰好一份、可解析、符合 JAS schema | JATOS 會拒收 |
+| 錯誤 | `.jas` 恰好一份、可解析、通過 JATOS 匯入程式的檢查（version、標題、`dirName`、`htmlFilePath` 樣式、JSON 輸入、worker type） | JATOS 會拒收 |
+| 錯誤 | 頂層恰好一個目錄（JATOS：多於一個即拒收）；assets 內無 symlink | 拒收；打包會把來源外的內容帶進去 |
 | 錯誤 | study 與每個 component 都有 uuid，且 component uuid 不重複 | D2 |
 | 錯誤 | 每個 `htmlFilePath` 在 `<dirName>/` 內存在，且不跳出該目錄 | 上線即 404；路徑穿越 |
 | 錯誤 | `<dirName>` 與目錄實際名稱一致 | JATOS 以它命名 assets 目錄 |
@@ -52,6 +55,13 @@ component 缺 uuid 更糟：每次匯入都新建 component、舊的轉 inactive
 接線檢查只能是警告：lab.js、OSWeb、PsychoJS 都把 `jatos.*` 呼叫包在自己的函式庫裡，
 字面上搜不到不代表沒接。**靜態警告不是執行期驗證**——真的跑一次、看資料有沒有進來，
 是各腳本工具集「測試」的工作（範圍第 2 點）。
+
+**誤報修正（2026-12-14，依「Evaluate open design rulings against native tools」的評估）**：官方文件只給建議接法、
+沒有硬規則，而官方範例本身就有三種偏離，全部不得觸發警告——
+執行期載入 `jatos.js`（PsychoPy 範例 `jQuery.getScript("jatos.js")`；規則：任何資產中出現指向 `jatos.js` 的字串常值）、
+以別名呼叫（Ouvrai 範例 `jatosApi = window.jatos`；規則：先收集 `x = jatos`／`x = window.jatos` 的別名再比對呼叫）、
+JATOS 自己的絕對路徑 `/assets/javascripts/jatos.js`（OSWeb 匯出；規則：任何結尾為 `jatos.js` 的 src 都算接上，也不算絕對路徑）。
+修正後 27 個官方範例剩下的警告全是真實的可攜性問題（見 `evidence-build-check.md`）。
 
 要掃描的呼叫（來源：jatos.org「jatos.js Reference」）：
 送結果 `submitResultData`、`appendResultData`、`uploadResultFile`，以及可帶資料的
@@ -89,7 +99,11 @@ component 缺 uuid 更糟：每次匯入都新建 component、舊的轉 inactive
 - `check_jatos_study` 在 assets 中找不到這個鍵名時給**警告**。
 - **把它寫進每一筆結果是各腳本工具集的責任**，本工具集只供應值並回報。
 
-待查：(a) 既有的 `studyInput` 不是 JSON 物件（是陣列或空字串）時如何處置；
+(a) 已決（實作）：空字串或 `null` 視為 `{}`；是陣列或純量時 `build_jatos_study` **拒絕**並說明，
+不替 study 改寫它的輸入。舊版匯出用別名 `jsonData`，就寫在同一個鍵；同時存在的空別名會被移除
+（Jackson 依文件順序套用別名，留著會把值蓋成 null）。計算 `build_id` 時先剔除舊的 `build_id`，
+所以解開一個已打包的 `.jzip` 再打包，`build_id` 與 SHA-256 都不變。
+待查：
 (b) 就地更新後線上 `studyInput` 確實換成新值（它不在「線上設定保留」清單內，應該會，但沒有實測）。
 
 不放 result metadata 的理由沿用既有裁定：只有 FINISHED 的結果才有完整 context。
