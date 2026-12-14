@@ -25,6 +25,35 @@ my-study/
 代價：`.jas` 的 `studyInput`／`componentInput` 是「JSON 文字塞在字串裡」，人手編輯不舒服。
 各腳本工具集產生它，不是人手寫，所以接受。
 
+**收編原生匯出（adopt；2026-12-14 評估後加入）**：原生工具幾乎都不保留身分——lab.js、jsPsych Builder
+每次匯出都換新 uuid（後者 dirName 與標題還帶版本號），OSWeb 保留 study uuid 但不寫 component uuid，
+PsychoPy、SurveyJS、PsyToolkit 沒有 `.jas`，而且全部把 studyInput 寫成 `null`。所以來源目錄是長期存在、
+守住身分與 studyInput 的那一份，原生匯出只是送進來的素材：`build_jatos_study(adopt_from=…)` 把匯出併入來源。
+
+| 取自匯出 | 取自來源 |
+|---|---|
+| 整個 assets 目錄；每個 component 的 `htmlFilePath`、`title`、componentInput（匯出器把執行參數放這裡，如 OSWeb） | study 的 `uuid`、`title`、`dirName`、studyInput、`batchList` 與其他所有屬性；每個 component 的 `uuid`、`active`、`reloadable`、`comments` |
+
+component 依位置配對；數量不同但與來源中 **active** 的 component 數相同時，依序與 active 的配對
+（JATOS 匯出帶著先前匯入轉成 inactive 的 component，原生匯出不知道它們；本機 study 193 即 1 active＋3 inactive）；
+其餘數量不同就拒絕，除非給 `component_map`（每個匯出 component 對應的來源索引，`null`＝新 component）。
+來源沒有 `.jas` 時一次性建立（有 `.jas` 的匯出補齊缺的 uuid；沒有的依 `components` 或唯一的 HTML 檔），之後固定。
+合併結果先在暫存區檢查，零錯誤才換入來源；舊的 `.jas` 與 assets 留在 `<source>.adopt-backup/`。
+`study_title` 只在建立時使用；`title` 不取自匯出，因為 jsPsych Builder 的標題帶版本號，而標題是就地更新的內容量級比對依據。
+
+**以 JATOS 匯出為底（seed_from；本機實測後加入）**：線上已有的 study 第一次 adopt 時，來源裡沒有線上的
+component uuid，adopt 自己產生的 uuid 會讓下一次匯入新增 component、把線上那個轉 inactive（本機 JATOS 3.11.2 實測）。
+所以第一次 adopt 可帶 `seed_from`＝該 study 的 JATOS 匯出（`export_jatos_study`，唯讀 `GET /studies/{id}`）：
+來源以它為底（線上 uuid、component uuid、studyInput、batch），再照一般 adopt 併入原生匯出。沒帶 seed 的第一次 adopt
+會在回應的 `notes` 提醒。
+
+`dirName` 與唯一目錄名稱不同時改為**警告**：JATOS 匯入會把唯一的目錄改名為 `dirName`
+（`ImportExportService.moveStudyAssetsDir`），jsPsych Builder 4.4.0 的匯出就是這樣（`experiment_0.1.0`／`experiment`）。
+打包時一律寫在 `dirName/` 之下。
+
+同一個 study 只能有一個部署者：OSWeb 的「Publish to JATOS」與本工具集的部署不可交替使用（前者會覆蓋 studyInput、
+`endRedirectUrl` 並換掉 component）。這條屬部署規範，於步驟 4 寫入。
+
 ## D2（定，沿用）身分寫在來源裡，打包時不臨時產生
 
 `.jas` 的 `data.uuid` 與每個 component 的 `uuid` 是必填。缺任何一個，`check_jatos_study` 報錯、
@@ -103,8 +132,10 @@ JATOS 自己的絕對路徑 `/assets/javascripts/jatos.js`（OSWeb 匯出；規�
 不替 study 改寫它的輸入。舊版匯出用別名 `jsonData`，就寫在同一個鍵；同時存在的空別名會被移除
 （Jackson 依文件順序套用別名，留著會把值蓋成 null）。計算 `build_id` 時先剔除舊的 `build_id`，
 所以解開一個已打包的 `.jzip` 再打包，`build_id` 與 SHA-256 都不變。
-待查：
-(b) 就地更新後線上 `studyInput` 確實換成新值（它不在「線上設定保留」清單內，應該會，但沒有實測）。
+(b) 已證實（JATOS 原始碼 `StudyService.updateStudyCommon`；本機 JATOS 3.11.2 實測，2026-12-14）：
+覆蓋匯入會把線上 studyInput 整份換成 `.jas` 的值。所以 studyInput 歸來源所有，匯入前要比對：
+`check_jatos_study_input`（只發 GET）列出伺服器與來源的差異（忽略保留鍵，`null`／`""`／`{}` 視為空），
+`write_back=True` 把伺服器值寫回來源；`import_jatos_study` 的 pre-flight 呼叫它，有差異需明示確認（tasks 6.6）。
 
 不放 result metadata 的理由沿用既有裁定：只有 FINISHED 的結果才有完整 context。
 
