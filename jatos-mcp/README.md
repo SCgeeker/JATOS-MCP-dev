@@ -1,8 +1,8 @@
 # jatos-mcp — JATOS 的 AI client 工具集（MCP／CLI）
 
 > **狀態：打包、檢查、部署、取回資料四項都已實作，測試全數通過。**
-> 泛化後的部署工具尚未在真實 JATOS 上驗收（tasks 9.5）。進度見
-> [`openspec/changes/add-jatos-study-toolset/tasks.md`](openspec/changes/add-jatos-study-toolset/tasks.md)。
+> 部署工具已在本機 JATOS 3.11.2 以官方範例驗收（2026-12-15，tasks 9.5）。紀錄見
+> [`openspec/changes/archive/2026-12-30-add-jatos-study-toolset/tasks.md`](openspec/changes/archive/2026-12-30-add-jatos-study-toolset/tasks.md)。
 > 授權：Apache-2.0（見本目錄 `LICENSE`）。
 
 ```bash
@@ -67,7 +67,7 @@ fork 內的 `jatos-api.yaml` 與 `modules/gui/conf/gui.routes` 是本工具集�
 ## 文件
 
 - [`openspec/project.md`](openspec/project.md) — 專案脈絡、版本目標、與其他工具集的分工
-- [`openspec/changes/add-jatos-study-toolset/proposal.md`](openspec/changes/add-jatos-study-toolset/proposal.md) — 為什麼、改什麼、待裁定事項
-- [`openspec/changes/add-jatos-study-toolset/design.md`](openspec/changes/add-jatos-study-toolset/design.md) — 設計決定與理由
-- [`openspec/changes/add-jatos-study-toolset/tasks.md`](openspec/changes/add-jatos-study-toolset/tasks.md) — 任務清單
-- [`openspec/changes/add-jatos-study-toolset/specs/jatos-study/spec.md`](openspec/changes/add-jatos-study-toolset/specs/jatos-study/spec.md) — 規範 delta
+- [`openspec/changes/archive/2026-12-30-add-jatos-study-toolset/proposal.md`](openspec/changes/archive/2026-12-30-add-jatos-study-toolset/proposal.md) — 為什麼、改什麼、待裁定事項
+- [`openspec/changes/archive/2026-12-30-add-jatos-study-toolset/design.md`](openspec/changes/archive/2026-12-30-add-jatos-study-toolset/design.md) — 設計決定與理由
+- [`openspec/changes/archive/2026-12-30-add-jatos-study-toolset/tasks.md`](openspec/changes/archive/2026-12-30-add-jatos-study-toolset/tasks.md) — 任務清單
+- [`openspec/specs/`](openspec/specs/) — 正式規範（`jatos-study`、`mcp-interface`）；已完成的 change 在 `openspec/changes/archive/`
