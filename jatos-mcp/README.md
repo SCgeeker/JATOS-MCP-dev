@@ -23,6 +23,9 @@ uv run python src/jatos_mcp/cli.py --help        # 命令列（不含部署）
 | `get_jatos_study_properties` | 單一 study 與其 batch 的線上設定（`endRedirectUrl`、`studyInput`、`batchInput`、人數上限、worker type 開關） | 否 |
 | `list_jatos_results`、`export_jatos_results`、`export_jatos_result_files` | 結果探索；攤平成 CSV；原樣取回資料與上傳檔案 | 否 |
 
+`export_jatos_results` 每次另寫一份 `<檔名>.results.csv`：每筆結果一列（含沒有留下資料的受試者），
+`data_status` 為 `data`／`no_rows`／`no_data_file`。計算招募與流失請用這一份；主 CSV 只有 trial 列。
+
 部署只接受**已轉換的 study 來源目錄**：原生匯出（lab.js、jsPsych Builder、OSWeb…）請先用
 `build_jatos_study(adopt_from=…)` 收編，否則會被拒絕。命令列沒有部署與刪除指令，是刻意的（design D6）。
 
