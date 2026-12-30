@@ -36,6 +36,14 @@ uv run python src/jatos_mcp/cli.py --help        # 命令列（不含部署）
 與 JATOS 本體（Scala／Java，sbt 建置）**互不相依**：不進 `build.sbt`、不改 `app/`、`modules/`、`conf/`。
 fork 內的 `jatos-api.yaml` 與 `modules/gui/conf/gui.routes` 是本工具集查證端點的權威依據。
 
+## 憑證
+
+`token` 可以省略，由 server 端從啟動環境取得，不必進入對話：
+
+1. `JATOS_CREDENTIALS_FILE`：憑證檔路徑，依網址找出對應的 token。
+2. `JATOS_TOKEN` 加上 `JATOS_URL`：`JATOS_TOKEN` 只送給 `JATOS_URL` 指定的那台伺服器；
+   沒有設 `JATOS_URL`，或網址不符，就在發出請求前拒絕。
+
 ## 它做什麼
 
 對**任何**能在 JATOS 上執行的 study（一份以上載入 `jatos.js` 的 HTML component ＋ assets），提供四件事：
