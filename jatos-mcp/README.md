@@ -1,5 +1,11 @@
 # jatos-mcp — JATOS 的 AI client 工具集（MCP／CLI）
 
+> **已移至 [`SCgeeker/jatos-mcp`](https://github.com/SCgeeker/jatos-mcp)。** 這個目錄自 2026-12-30 起停止開發，
+> 內容已全部移植過去；安裝、回報問題與開 PR 請到新的 repo。
+>
+> **Moved to [`SCgeeker/jatos-mcp`](https://github.com/SCgeeker/jatos-mcp).** This directory is no longer developed;
+> install, report issues and open pull requests there.
+
 > **狀態：打包、檢查、部署、取回資料四項都已實作，測試全數通過。**
 > 部署工具已在本機 JATOS 3.11.2 以官方範例驗收（2026-12-15，tasks 9.5）。紀錄見
 > [`openspec/changes/archive/2026-12-30-add-jatos-study-toolset/tasks.md`](openspec/changes/archive/2026-12-30-add-jatos-study-toolset/tasks.md)。
