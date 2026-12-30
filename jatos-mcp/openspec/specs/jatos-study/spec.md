@@ -1,7 +1,9 @@
-# jatos-study (delta — add-jatos-study-toolset)
+# jatos-study Specification
 
-## ADDED Requirements
-
+## Purpose
+Defines what the toolset does with a JATOS study whatever tool authored it: the study source directory, identity,
+adoption of native exports, packaging, static checks, deployment, deletion and the retrieval of results.
+## Requirements
 ### Requirement: The toolset is script-type agnostic and stops at the deployment layer
 
 The toolset SHALL operate on any JATOS study regardless of how its components were authored, and SHALL
@@ -293,9 +295,9 @@ change. Overwriting an existing study SHALL be an in-place update and SHALL NOT 
 
 ### Requirement: Deployment may resolve an omitted token, after its gates
 
-`import_jatos_study` MAY resolve an omitted token from `JATOS_CREDENTIALS_FILE` / `JATOS_TOKEN`, as the
-read-only tools do, so that a token need not enter the conversation (ruled by csc, 2026-12-15; the OpenSesame
-client does not). Resolution SHALL come after the capability gate and the converted-source gate, SHALL never
+`import_jatos_study` SHALL resolve an omitted token only after the capability gate and the converted-source gate.
+It MAY do so from `JATOS_CREDENTIALS_FILE` / `JATOS_TOKEN`, as the read-only tools do, so that a token need not
+enter the conversation (ruled by csc, 2026-12-15; the OpenSesame client does not). A resolved token SHALL never
 stand in for `JATOS_ALLOW_DEPLOY`, and an unresolvable token SHALL be refused before any network request.
 
 #### Scenario: A resolved token does not open the gate
@@ -323,8 +325,8 @@ an error. The refusal SHALL say how to convert the export: adopt it into a long-
 
 ### Requirement: A new uuid under a title already in use needs confirmation
 
-When the source's uuid is not on the server but a study with the same title is, `import_jatos_study`
-SHALL refuse unless `confirm_new_study` is true.
+`import_jatos_study` SHALL refuse, unless `confirm_new_study` is true, when the source's uuid is not on the
+server but a study with the same title is.
 
 #### Scenario: A new uuid under an existing title is refused
 
@@ -496,9 +498,9 @@ SHALL never change a uuid.
 
 ### Requirement: An absolute library path is refused on a server with a path prefix
 
-When the target server URL has a path prefix and an asset loads the JATOS library by
-`/assets/javascripts/jatos.js`, `import_jatos_study` SHALL refuse before any network request and name the
-files. Without a prefix that path SHALL NOT be refused.
+`import_jatos_study` SHALL refuse before any network request, and name the files, when the target server URL has
+a path prefix and an asset loads the JATOS library by `/assets/javascripts/jatos.js`. Without a prefix that path
+SHALL NOT be refused.
 
 #### Scenario: Prefix and absolute path
 
@@ -547,3 +549,39 @@ neither.
 
 - WHEN `JATOS_ALLOW_DEPLOY` is `1` and `JATOS_ALLOW_DELETE` is unset
 - THEN the delete tools SHALL refuse without any request
+
+### Requirement: The result file index includes results without content
+
+`export_jatos_result_files` SHALL give every component result in scope an index row, with an empty `data_file` and
+no files when the archive holds nothing for it, and SHALL name results without any content in
+`study_results_without_content`. It SHALL treat unusable metadata as `export_jatos_results` does.
+
+#### Scenario: A component result without content is in the index file
+
+- **WHEN** the metadata lists a component result for which the archive holds nothing
+- **THEN** `index.csv` and `index.json` SHALL each have a row for it
+
+### Requirement: Adoption tells when the export carries another study's uuid
+
+`build_jatos_study` SHALL still adopt a native export whose study uuid differs from the one the source
+already has, SHALL report both uuids in `adopt.uuid_mismatch`, and SHALL add a note.
+The note SHALL say that lab.js and jsPsych Builder write a new uuid on every export while an OSWeb export keeps
+its uuid, so a difference there probably means another experiment, and SHALL name the backup of the previous
+source when there is one. Otherwise `adopt.uuid_mismatch` SHALL be null. The update target is decided by the
+source, so without this a wrong export replaces another study's content under that study's uuid and title.
+
+#### Scenario: Another experiment's export
+
+- WHEN an export with study uuid B is adopted into a source with study uuid A
+- THEN the source SHALL keep A, and the response SHALL name both A and B
+
+#### Scenario: The same experiment exported again
+
+- WHEN the export's study uuid equals the source's
+- THEN `adopt.uuid_mismatch` SHALL be null
+
+#### Scenario: An export without a study file
+
+- WHEN a folder without a JAS file is adopted into an existing source
+- THEN `adopt.uuid_mismatch` SHALL be null
+
