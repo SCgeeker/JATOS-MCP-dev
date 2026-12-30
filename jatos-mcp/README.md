@@ -20,6 +20,7 @@ uv run python src/jatos_mcp/cli.py --help        # 命令列（不含部署）
 | `check_jatos_study_input`、`check_jatos_study_identity`、`export_jatos_study` | 匯入前比對 study input；比對身分（uuid 撞號、同名、鎖定、遺留的 component）；下載 study 的 JATOS 匯出 | 否 |
 | `delete_jatos_study`、`delete_jatos_component` | 刪除**沒有結果**的 study 或 component | **是**（須人開 `JATOS_ALLOW_DELETE`，與部署閘各自獨立） |
 | `get_jatos_status`、`list_jatos_studies`、`get_jatos_study_url`、`list_jatos_batches` | 連線、清單、受試連結、batch | 否 |
+| `get_jatos_study_properties` | 單一 study 與其 batch 的線上設定（`endRedirectUrl`、`studyInput`、`batchInput`、人數上限、worker type 開關） | 否 |
 | `list_jatos_results`、`export_jatos_results`、`export_jatos_result_files` | 結果探索；攤平成 CSV；原樣取回資料與上傳檔案 | 否 |
 
 部署只接受**已轉換的 study 來源目錄**：原生匯出（lab.js、jsPsych Builder、OSWeb…）請先用

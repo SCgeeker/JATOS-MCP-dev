@@ -473,6 +473,65 @@ def list_jatos_batches(url: str, token: str = "", study_uuid_or_id: str = "") ->
     }
 
 
+# API 回應含 `members`（帳號資料），所以逐欄列出要轉出的欄位，不整包轉發。
+_STUDY_SETTING_KEYS = ("id", "uuid", "title", "locked", "active", "endRedirectUrl", "studyInput")
+_BATCH_SETTING_KEYS = ("id", "title", "active", "maxTotalWorkers", "batchInput")
+
+
+@mcp.tool()
+def get_jatos_study_properties(url: str, token: str = "", study_uuid_or_id: str = "") -> dict:
+    """讀取單一 study 與其所有 batch 的線上設定，供發放任務前核對。不需要本機來源，也不下載 study。
+
+    唯讀：只對這一個 study 發一次 GET，不取整個帳號的清單，也不取 study code
+    （取碼可能在伺服器上建立 study link；需要受試連結請用 get_jatos_study_url）。
+
+    `study`：id、uuid、title、locked、active、endRedirectUrl、studyInput。
+    `batches`：每個 batch 的 id、title、active、is_default、maxTotalWorkers、batchInput，以及
+    `worker_types`（五種 worker type 各自是否啟用；鍵為 JATOS 常數，MTurk 為 "MT"）。
+    值一律照伺服器所給，不改寫。`missing_fields` 列出伺服器沒有回傳的欄位：
+    這些欄位在結果裡是 null，但意思是「不知道」，不是「值為空」。
+    `study_uuid_or_id` 是 study 的 id 或 uuid；`token` 省略時由 server 端解析。
+    """
+    import re
+
+    import httpx
+
+    ref = str(study_uuid_or_id).strip()
+    # ref 會成為網址路徑的一段；空值或 `..`、`?` 會改變請求的對象。
+    if not re.fullmatch(r"[0-9A-Za-z-]+", ref):
+        return {"ok": False, "error": "study_uuid_or_id 須為 study 的 id 或 uuid（僅限英數字與連字號）。"}
+    url = _jatos_base(url)
+    token, cred_err = _resolve_jatos_token(url, token)
+    if cred_err:
+        return {"ok": False, "error": cred_err}
+    try:
+        r = httpx.get(f"{url}/jatos/api/v1/studies/{ref}/properties",
+                      headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+                      params={"withBatchProperties": "true"}, timeout=15)
+        r.raise_for_status()
+        body = r.json()
+    except Exception as e:
+        return {"ok": False, "error": _jatos_exc_text(e, "讀取 study 設定失敗")}
+
+    data = body.get("data") if isinstance(body, dict) else None
+    raw = data.get("batches") if isinstance(data, dict) else None
+    if not isinstance(raw, list) or not all(isinstance(b, dict) for b in raw):
+        return {"ok": False, "error": "study 設定的回應格式不符預期（缺 batches）"}
+
+    missing = [f"study.{k}" for k in _STUDY_SETTING_KEYS if k not in data]
+    batches = []
+    for i, b in enumerate(raw):
+        missing += [f"batches[{i}].{k}" for k in (*_BATCH_SETTING_KEYS, "allowedWorkerTypes") if k not in b]
+        types = b.get("allowedWorkerTypes")
+        batches.append({
+            **{k: b.get(k) for k in _BATCH_SETTING_KEYS},
+            "is_default": i == 0,
+            "worker_types": {t: t in types for t in _JATOS_WORKER_LABELS} if isinstance(types, list) else None,
+        })
+    return {"ok": True, "study": {k: data.get(k) for k in _STUDY_SETTING_KEYS},
+            "batch_count": len(batches), "batches": batches, "missing_fields": missing}
+
+
 # ── add-jatos-results-export：JATOS results 下載轉 CSV ＋ 發現工具 ＋ prompt ──────────
 # 端點與 zip 結構經 JATOS_docs（Results-Archive-ZIP schema）＋本機 v1.0.1 實測確認：
 #   POST /jatos/api/v1/results（Accept zip）→ 含 study_result_<x>/comp[-_]result_<y>/data.txt

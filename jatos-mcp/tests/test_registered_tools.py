@@ -10,7 +10,8 @@ from pathlib import Path
 from jatos_mcp import server as srv
 
 EXPECTED = {
-    "get_jatos_status", "list_jatos_studies", "get_jatos_study_url", "list_jatos_batches",
+    "get_jatos_status", "list_jatos_studies", "get_jatos_study_url", "get_jatos_study_properties",
+    "list_jatos_batches",
     "list_jatos_results", "export_jatos_results", "export_jatos_result_files", "export_jatos_study",
     "check_jatos_study", "check_jatos_study_input", "check_jatos_study_identity", "build_jatos_study",
     "import_jatos_study", "delete_jatos_study", "delete_jatos_component",
